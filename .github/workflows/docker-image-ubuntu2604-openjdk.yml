@@ -84,8 +84,9 @@ jobs:
         # 关闭 attestation；双仓库按 digest 推送，避免 imagetools 跨仓复制 referrers
         provenance: false
         sbom: false
-        cache-from: type=gha,scope=${{ github.workflow }}-openjdk${{ matrix.jdk }}-${{ matrix.arch }}
-        cache-to: type=gha,mode=max,scope=${{ github.workflow }}-openjdk${{ matrix.jdk }}-${{ matrix.arch }}
+        # 每次重新安装 APT 包，避免安全更新被旧构建层缓存跳过
+        pull: true
+        no-cache: true
         outputs: |
           type=image,name=${{ env.IMAGE_REPO }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=false
           type=image,name=${{ secrets.ALI_REGISTRY }}/blankhang/${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=false
