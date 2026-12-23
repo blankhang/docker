@@ -115,3 +115,12 @@ rpm -ivh http://nginx.org/packages/centos/7/noarch/RPMS/nginx-release-centos-7-0
 #### 安装 官方 nginx
 yum install  -y nginx
 ```
+## GitHub Actions 自动升级
+
+两个模块工作流共用 `ci/deploy.sh`，发布后、定时检查和手动勾选 `force_sync` 时运行。部署使用同一个并发组。目标主机取自 `DEFAULT_ALI_SERVER_HOSTNAMES` 或手动指定的域名列表。新增主机时需同时核对 SSH 主机公钥并更新 `ci/known_hosts`。登录使用 `ALI_SERVER_PRIVATE_KEY`，端口 9117。
+
+- 根据两个工作流固定的源码版本选择同一 Nginx 版本的 amd64 Release，校验 GitHub 资产 SHA-256。缺少对应 Release 时等待下一次检查。
+- 逐台检查 Ubuntu nginx.org 软件包、双模块和本机数据库。仅在候选版本与目标完全相符时升级，保留站点配置和数据库内容。已匹配的进程仅检查，不降级。
+- `ci/upgrade.sh` 在 `/root/nginx-ip-backup.*` 保留配置和新旧安装包。先用目标程序预检，再安装。必要时重启 Nginx，连接可能短暂中断。切换失败时尝试恢复原版本。
+- 单台失败后继续，最终列出失败主机并让作业失败。可手动指定失败主机重试。需要更新地理数据文件时另行同步 XDB 和 MMDB。
+- 在仓库根目录执行 `bash software/nginx/ci/test-deploy.sh` 可离线测试未发布、校验失败和 SSH 断连场景。
